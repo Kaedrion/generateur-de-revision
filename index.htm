@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="fr">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Générateur de Révisions IA</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.4s ease-out;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .ai-button {
+            transition: all 0.3s ease;
+        }
+        
+        .ai-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="w-full min-h-full">
+  <div class="w-full min-h-full gradient-bg p-8">
+   <div class="max-w-4xl mx-auto"><!-- Header -->
+    <div class="text-center mb-12">
+     <h1 id="main-title" class="text-5xl font-bold text-white mb-4">Générateur de Révisions IA</h1>
+     <p id="subtitle" class="text-xl text-purple-100">Transformez vos cours en outils d'apprentissage</p>
+    </div><!-- Main Card -->
+    <div class="bg-white rounded-3xl card-shadow p-8 mb-6"><!-- Input Section -->
+     <div class="mb-6"><label id="input-label" for="content-input" class="block text-lg font-semibold text-gray-700 mb-3"> Entrez votre contenu </label> <textarea id="content-input" rows="8" class="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-colors resize-none" placeholder="Collez ici votre cours, vos notes ou le domaine que vous souhaitez réviser..."></textarea>
+     </div><!-- Choice Buttons -->
+     <div id="choice-buttons" class="hidden mb-6 flex gap-4"><button id="flashcard-btn" class="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105"> 🎴 Générer des Flashcards </button> <button id="fiche-btn" class="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105"> 📄 Générer une Fiche de Révision </button>
+     </div><!-- Generated Prompt Section -->
+     <div id="prompt-section" class="hidden">
+      <div class="bg-gray-50 border-2 border-gray-200 rounded-xl p-6 mb-6">
+       <div class="flex justify-between items-center mb-3">
+        <h3 class="text-lg font-bold text-gray-800">Prompt généré</h3><button id="copy-prompt-btn" class="text-purple-600 hover:text-purple-700 font-semibold text-sm"> 📋 Copier </button>
+       </div>
+       <div id="generated-prompt" class="text-gray-700 whitespace-pre-wrap bg-white p-4 rounded-lg border border-gray-200 max-h-64 overflow-y-auto"></div>
+      </div><!-- AI Platform Buttons -->
+      <div class="mb-4">
+       <p class="text-center text-gray-600 font-semibold mb-4">Choisissez votre assistant IA :</p>
+       <div class="grid grid-cols-2 md:grid-cols-4 gap-3"><button class="ai-button ai-platform-btn bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-xl" data-platform="mistral"> Mistral </button> <button class="ai-button ai-platform-btn bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-xl" data-platform="chatgpt"> ChatGPT </button> <button class="ai-button ai-platform-btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl" data-platform="copilot"> Copilot </button> <button class="ai-button ai-platform-btn bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-xl" data-platform="duckduckgo"> DuckDuckGo </button>
+       </div>
+      </div><!-- Success Message -->
+      <div id="success-message" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg text-center">
+       ✅ Prompt copié ! Fenêtre ouverte vers l'IA sélectionnée.
+      </div>
+     </div><!-- Result Section -->
+     <div id="result-section" class="hidden mt-6">
+      <div class="bg-purple-50 border-2 border-purple-200 rounded-xl p-6">
+       <h3 class="text-lg font-bold text-gray-800 mb-3">Collez le résultat de l'IA ici :</h3><textarea id="result-input" rows="12" class="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-colors resize-none bg-white" placeholder="Collez ici le code HTML généré par l'IA..."></textarea>
+       <div class="mt-4 flex gap-3"><button id="download-btn" class="flex-1 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-bold py-3 px-6 rounded-xl transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none" disabled> ⬇️ Télécharger le fichier .html </button>
+       </div>
+       <div id="download-success" class="hidden mt-3 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg text-center">
+        ✅ Fichier téléchargé avec succès !
+       </div>
+      </div>
+     </div>
+    </div><!-- Footer Info -->
+    <div class="text-center text-purple-100 text-sm">
+     <p>💡 Astuce : Plus votre contenu est détaillé, meilleurs seront vos outils de révision !</p>
+    </div>
+   </div>
+  </div>
+  <script>
+        const defaultConfig = {
+            main_title: "Générateur de Révisions IA",
+            subtitle: "Transformez vos cours en outils d'apprentissage",
+            input_label: "Entrez votre contenu",
+            flashcard_button: "Générer des Flashcards",
+            fiche_button: "Générer une Fiche de Révision",
+            primary_color: "#667eea",
+            secondary_color: "#764ba2",
+            text_color: "#1f2937",
+            button_flashcard_color: "#3b82f6",
+            button_fiche_color: "#10b981"
+        };
+
+        let currentPrompt = '';
+        let currentChoice = '';
+
+        const contentInput = document.getElementById('content-input');
+        const choiceButtons = document.getElementById('choice-buttons');
+        const flashcardBtn = document.getElementById('flashcard-btn');
+        const ficheBtn = document.getElementById('fiche-btn');
+        const promptSection = document.getElementById('prompt-section');
+        const generatedPrompt = document.getElementById('generated-prompt');
+        const copyPromptBtn = document.getElementById('copy-prompt-btn');
+        const platformButtons = document.querySelectorAll('.ai-platform-btn');
+        const successMessage = document.getElementById('success-message');
+        const resultSection = document.getElementById('result-section');
+        const resultInput = document.getElementById('result-input');
+        const downloadBtn = document.getElementById('download-btn');
+        const downloadSuccess = document.getElementById('download-success');
+
+        // Show choice buttons when user types
+        contentInput.addEventListener('input', () => {
+            if (contentInput.value.trim().length > 10) {
+                choiceButtons.classList.remove('hidden');
+                choiceButtons.classList.add('fade-in');
+            } else {
+                choiceButtons.classList.add('hidden');
+                promptSection.classList.add('hidden');
+            }
+        });
+
+        // Generate flashcards prompt
+        flashcardBtn.addEventListener('click', () => {
+            currentChoice = 'flashcards';
+            generatePrompt();
+        });
+
+        // Generate fiche prompt
+        ficheBtn.addEventListener('click', () => {
+            currentChoice = 'fiche';
+            generatePrompt();
+        });
+
+        function generatePrompt() {
+            const content = contentInput.value.trim();
+            
+            if (currentChoice === 'flashcards') {
+                currentPrompt = `Crée une série de 10 flashcards interactives au format HTML pour réviser le contenu suivant.
+
+CONTENU À RÉVISER :
+${content}
+
+CONSIGNES :
+- Crée exactement 10 flashcards avec des questions pertinentes au recto et les réponses détaillées au verso
+- Utilise un design moderne et attractif avec des couleurs vives
+- Ajoute des animations de retournement fluides (flip effect)
+- Inclus des boutons de navigation (précédent/suivant)
+- Rends le tout responsive et visuellement plaisant
+- Utilise Tailwind CSS pour le styling
+- Le code doit être complet et auto-suffisant (HTML + CSS inline + JavaScript)`;
+            } else {
+                currentPrompt = `Crée une fiche de révision complète au format HTML pour le contenu suivant.
+
+CONTENU À RÉVISER :
+${content}
+
+CONSIGNES :
+- Structure la fiche avec des sections claires : définitions, concepts clés, points importants, exemples
+- Utilise un design moderne et professionnel avec une hiérarchie visuelle claire
+- Ajoute des couleurs pour mettre en évidence les informations importantes
+- Inclus des icônes et des éléments visuels pour faciliter la mémorisation
+- Rends le tout responsive et adapté à l'impression
+- Utilise Tailwind CSS pour le styling
+- Le code doit être complet et auto-suffisant (HTML + CSS inline)`;
+            }
+
+            generatedPrompt.textContent = currentPrompt;
+            promptSection.classList.remove('hidden');
+            promptSection.classList.add('fade-in');
+            successMessage.classList.add('hidden');
+        }
+
+        // Copy prompt to clipboard
+        copyPromptBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(currentPrompt);
+                copyPromptBtn.textContent = '✅ Copié !';
+                setTimeout(() => {
+                    copyPromptBtn.textContent = '📋 Copier';
+                }, 2000);
+            } catch (err) {
+                copyPromptBtn.textContent = '❌ Erreur';
+                setTimeout(() => {
+                    copyPromptBtn.textContent = '📋 Copier';
+                }, 2000);
+            }
+        });
+
+        // AI Platform buttons
+        platformButtons.forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const platform = btn.dataset.platform;
+                
+                // Copy to clipboard
+                try {
+                    await navigator.clipboard.writeText(currentPrompt);
+                } catch (err) {
+                    console.error('Failed to copy:', err);
+                }
+                
+                // Open AI platform in new tab
+                let url = '';
+                switch(platform) {
+                    case 'mistral':
+                        url = 'https://chat.mistral.ai/chat';
+                        break;
+                    case 'chatgpt':
+                        url = 'https://chat.openai.com/';
+                        break;
+                    case 'copilot':
+                        url = 'https://copilot.microsoft.com/';
+                        break;
+                    case 'duckduckgo':
+                        url = 'https://duckduckgo.com/?q=ai+chat&ia=chat';
+                        break;
+                }
+                
+                window.open(url, '_blank', 'noopener,noreferrer');
+                
+                // Show success message
+                successMessage.classList.remove('hidden');
+                successMessage.classList.add('fade-in');
+                setTimeout(() => {
+                    successMessage.classList.add('hidden');
+                }, 4000);
+                
+                // Show result section
+                resultSection.classList.remove('hidden');
+                resultSection.classList.add('fade-in');
+            });
+        });
+
+        // Enable download button when result is pasted
+        resultInput.addEventListener('input', () => {
+            if (resultInput.value.trim().length > 0) {
+                downloadBtn.disabled = false;
+            } else {
+                downloadBtn.disabled = true;
+            }
+        });
+
+        // Download HTML file
+        downloadBtn.addEventListener('click', () => {
+            const htmlContent = resultInput.value.trim();
+            
+            if (htmlContent.length === 0) {
+                return;
+            }
+            
+            // Create blob with HTML content
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            
+            // Create temporary link and trigger download
+            const a = document.createElement('a');
+            a.href = url;
+            
+            // Generate filename based on choice
+            const filename = currentChoice === 'flashcards' 
+                ? 'flashcards_revision.html' 
+                : 'fiche_revision.html';
+            a.download = filename;
+            
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            // Show success message
+            downloadSuccess.classList.remove('hidden');
+            downloadSuccess.classList.add('fade-in');
+            setTimeout(() => {
+                downloadSuccess.classList.add('hidden');
+            }, 3000);
+        });
+
+        // Element SDK Configuration
+        async function onConfigChange(config) {
+            const mainTitle = document.getElementById('main-title');
+            const subtitle = document.getElementById('subtitle');
+            const inputLabel = document.getElementById('input-label');
+            const flashcardButton = document.getElementById('flashcard-btn');
+            const ficheButton = document.getElementById('fiche-btn');
+            
+            mainTitle.textContent = config.main_title || defaultConfig.main_title;
+            subtitle.textContent = config.subtitle || defaultConfig.subtitle;
+            inputLabel.textContent = config.input_label || defaultConfig.input_label;
+            
+            const flashcardText = config.flashcard_button || defaultConfig.flashcard_button;
+            const ficheText = config.fiche_button || defaultConfig.fiche_button;
+            flashcardButton.innerHTML = `🎴 ${flashcardText}`;
+            ficheButton.innerHTML = `📄 ${ficheText}`;
+            
+            const gradientBg = document.querySelector('.gradient-bg');
+            const primaryColor = config.primary_color || defaultConfig.primary_color;
+            const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+            gradientBg.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+            
+            const textColor = config.text_color || defaultConfig.text_color;
+            inputLabel.style.color = textColor;
+            
+            const flashcardColor = config.button_flashcard_color || defaultConfig.button_flashcard_color;
+            const ficheColor = config.button_fiche_color || defaultConfig.button_fiche_color;
+            flashcardButton.style.background = `linear-gradient(to right, ${flashcardColor}, ${adjustBrightness(flashcardColor, -20)})`;
+            ficheButton.style.background = `linear-gradient(to right, ${ficheColor}, ${adjustBrightness(ficheColor, -20)})`;
+        }
+        
+        function adjustBrightness(hex, percent) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return '#' + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255))
+                .toString(16).slice(1);
+        }
+
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [
+                    {
+                        get: () => config.primary_color || defaultConfig.primary_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ primary_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.secondary_color || defaultConfig.secondary_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ secondary_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.text_color || defaultConfig.text_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.button_flashcard_color || defaultConfig.button_flashcard_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ button_flashcard_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.button_fiche_color || defaultConfig.button_fiche_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ button_fiche_color: value });
+                            }
+                        }
+                    }
+                ],
+                borderables: [],
+                fontEditable: undefined,
+                fontSizeable: undefined
+            };
+        }
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["main_title", config.main_title || defaultConfig.main_title],
+                ["subtitle", config.subtitle || defaultConfig.subtitle],
+                ["input_label", config.input_label || defaultConfig.input_label],
+                ["flashcard_button", config.flashcard_button || defaultConfig.flashcard_button],
+                ["fiche_button", config.fiche_button || defaultConfig.fiche_button]
+            ]);
+        }
+
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities,
+                mapToEditPanelValues
+            });
+        }
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a8f4afc32d57847',t:'MTc2NDg5MzEzNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
